@@ -367,7 +367,9 @@ mod tests {
         shell.observe(0.5, 0.8);
         shell.predict(0.5, 0.52); // error = 0.02 < 0.1
         let actions = shell.flush_actions();
-        assert!(actions.iter().any(|a| matches!(a.kind, ActionKind::Celebrate)));
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a.kind, ActionKind::Celebrate)));
     }
 
     #[test]
@@ -424,7 +426,10 @@ mod tests {
             shell.observe(0.5, 0.8);
             shell.predict(0.5, 0.5);
         }
-        assert!(shell.appearance.accessories.contains(&"thinking_cap".into()));
+        assert!(shell
+            .appearance
+            .accessories
+            .contains(&"thinking_cap".into()));
     }
 
     #[test]
@@ -436,7 +441,10 @@ mod tests {
             shell.predict(0.5, 0.51); // small error
         }
         if shell.state.accuracy > 0.9 {
-            assert!(shell.appearance.accessories.contains(&"golden_badge".into()));
+            assert!(shell
+                .appearance
+                .accessories
+                .contains(&"golden_badge".into()));
         }
     }
 
@@ -446,7 +454,10 @@ mod tests {
         for _ in 0..101 {
             shell.observe(0.5, 0.5);
         }
-        assert!(shell.appearance.accessories.contains(&"explorer_backpack".into()));
+        assert!(shell
+            .appearance
+            .accessories
+            .contains(&"explorer_backpack".into()));
     }
 
     #[test]
@@ -479,7 +490,10 @@ mod tests {
         let mut shell = AgentShell::new("a1", "r1");
         shell.teach("agent-2", 0.8);
         let actions = shell.flush_actions();
-        let teach = actions.iter().find(|a| matches!(a.kind, ActionKind::Teach)).unwrap();
+        let teach = actions
+            .iter()
+            .find(|a| matches!(a.kind, ActionKind::Teach))
+            .unwrap();
         assert_eq!(teach.target.as_deref(), Some("agent-2"));
     }
 
@@ -520,6 +534,9 @@ mod tests {
             shell.observe(0.5, 0.8);
         }
         // readings_seen >= 5 and confidence > 0.5
-        assert!(matches!(shell.state.phase, AgentPhase::Maturing | AgentPhase::Stable));
+        assert!(matches!(
+            shell.state.phase,
+            AgentPhase::Maturing | AgentPhase::Stable
+        ));
     }
 }
