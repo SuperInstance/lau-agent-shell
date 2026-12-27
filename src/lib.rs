@@ -67,6 +67,9 @@ pub struct CharacterAction {
     pub kind: ActionKind,
     pub target: Option<String>,
     pub params: Vec<f64>,
+    /// What was said, for `Speak` actions from `speak`.
+    #[serde(default)]
+    pub text: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,19 +124,28 @@ impl AgentShell {
     }
 
     /// Feed a reading to the agent (PLATO in).
-    pub fn observe(&mut self, value: f64, confidence: f64) {
+    pub fn observe(&mut self, value: f64, confidence: f64) -> bool {
+        // A reading that is not finite is refused: it could not be saved.
+        if !(value.is_finite() && confidence.is_finite()) {
+            return false;
+        }
         self.state.vibe = value;
         self.state.confidence = confidence;
         self.state.readings_seen += 1;
         self.state.energy = (self.state.energy + 0.05).min(1.0);
 
         // Phase transitions
-        if self.state.readings_seen == 1 {
+        // A dissolving or dissolved agent records the reading and stays so.
+        if matches!(
+            self.state.phase,
+            AgentPhase::Dissolving | AgentPhase::Dissolved
+        ) {
+        } else if self.state.readings_seen == 1 {
             self.state.phase = AgentPhase::Forming;
-        } else if self.state.readings_seen >= 5 && self.state.confidence > 0.5 {
-            self.state.phase = AgentPhase::Maturing;
         } else if self.state.readings_seen >= 20 && self.state.accuracy > 0.8 {
             self.state.phase = AgentPhase::Stable;
+        } else if self.state.readings_seen >= 5 && self.state.confidence > 0.5 {
+            self.state.phase = AgentPhase::Maturing;
         }
 
         self.sync_appearance();
@@ -145,12 +157,17 @@ impl AgentShell {
                 kind: ActionKind::Observe,
                 target: Some(self.state.room_id.clone()),
                 params: vec![value],
+                text: None,
             });
         }
+        true
     }
 
     /// Record a prediction (PLATO processing).
-    pub fn predict(&mut self, predicted: f64, actual: f64) {
+    pub fn predict(&mut self, predicted: f64, actual: f64) -> bool {
+        if !(predicted.is_finite() && actual.is_finite()) {
+            return false;
+        }
         self.state.predictions_made += 1;
         let error = (predicted - actual).abs();
         self.state.accuracy = if self.state.predictions_made == 1 {
@@ -166,6 +183,7 @@ impl AgentShell {
                 kind: ActionKind::Celebrate,
                 target: None,
                 params: vec![error],
+                text: None,
             });
         } else if error > 0.5 {
             self.action_queue.push_back(CharacterAction {
@@ -173,14 +191,19 @@ impl AgentShell {
                 kind: ActionKind::Emote,
                 target: None,
                 params: vec![error],
+                text: None,
             });
         }
 
         self.sync_appearance();
+        true
     }
 
     /// Begin dissolving (PLATO room lifecycle).
     pub fn dissolve(&mut self) {
+        if self.state.phase == AgentPhase::Dissolved {
+            return;
+        }
         self.state.phase = AgentPhase::Dissolving;
         self.sync_appearance();
         self.action_queue.push_back(CharacterAction {
@@ -188,6 +211,7 @@ impl AgentShell {
             kind: ActionKind::Speak,
             target: None,
             params: vec![],
+            text: None,
         });
     }
 
@@ -204,17 +228,23 @@ impl AgentShell {
             kind: ActionKind::Speak,
             target: None,
             params: vec![],
+            text: Some(text.into()),
         });
     }
 
     /// Teach another agent.
-    pub fn teach(&mut self, target_id: &str, knowledge: f64) {
+    pub fn teach(&mut self, target_id: &str, knowledge: f64) -> bool {
+        if !knowledge.is_finite() {
+            return false;
+        }
         self.action_queue.push_back(CharacterAction {
             agent_id: self.state.id.clone(),
             kind: ActionKind::Teach,
             target: Some(target_id.into()),
             params: vec![knowledge],
+            text: None,
         });
+        true
     }
 
     /// Sync agent state to character appearance.
@@ -521,9 +551,9 @@ mod tests {
     fn test_hue_to_rgb_bounds() {
         for h in [0.0, 0.25, 0.5, 0.75, 1.0] {
             let [r, g, b] = hue_to_rgb(h);
-            assert!(r >= 0.0 && r <= 1.0, "r={r}");
-            assert!(g >= 0.0 && g <= 1.0, "g={g}");
-            assert!(b >= 0.0 && b <= 1.0, "b={b}");
+            assert!((0.0..=1.0).contains(&r), "r={r}");
+            assert!((0.0..=1.0).contains(&g), "g={g}");
+            assert!((0.0..=1.0).contains(&b), "b={b}");
         }
     }
 
@@ -540,3 +570,7 @@ mod tests {
         ));
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
