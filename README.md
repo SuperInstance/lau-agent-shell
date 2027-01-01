@@ -157,7 +157,7 @@ The `sync_appearance()` method is called after every state change and maps inter
 
 #### Body Color (Vibe → Hue)
 
-```
+```text
 hue = (1 - t) × 0.66    where t = (vibe + 1) / 2  (normalized to [0,1])
 ```
 
@@ -173,7 +173,7 @@ Direct mapping: `glow_intensity = confidence`
 
 #### Scale = Energy
 
-```
+```text
 scale = 0.5 + energy × 0.5    ∈ [0.5, 1.0]
 ```
 
@@ -215,7 +215,7 @@ scale = 0.5 + energy × 0.5    ∈ [0.5, 1.0]
 
 ### Phase Transitions
 
-```
+```text
 Gestating ──(1st reading)──→ Forming
 Forming  ──(5+ readings AND confidence > 0.5)──→ Maturing
 Maturing ──(20+ readings AND accuracy > 0.8)──→ Stable
@@ -225,12 +225,12 @@ Maturing ──(20+ readings AND accuracy > 0.8)──→ Stable
 ### Accuracy Tracking
 
 First prediction:
-```
+```text
 accuracy = 1 - min(|predicted - actual|, 1)
 ```
 
 Subsequent predictions (EMA with α=0.1):
-```
+```text
 accuracy = accuracy × 0.9 + (1 - min(|predicted - actual|, 1)) × 0.1
 ```
 
@@ -251,7 +251,7 @@ accuracy = accuracy × 0.9 + (1 - min(|predicted - actual|, 1)) × 0.1
 
 The standard sector-based algorithm:
 
-```
+```text
 h₆ = h × 6
 sector = h₆ mod 6
 f = h₆ - floor(h₆)
@@ -268,7 +268,7 @@ sector 5: R=1,   G=0,   B=1-f
 
 The vibe field is assumed to be in [-1, 1]:
 
-```
+```text
 t = clamp((vibe + 1) / 2, 0, 1)
 ```
 
@@ -278,7 +278,7 @@ This maps the vibe range to a [0, 1] parameter controlling the blue→red spectr
 
 Each observation adds 0.05 energy, capped at 1.0:
 
-```
+```text
 energy_{n+1} = min(energy_n + 0.05, 1.0)
 ```
 
@@ -288,13 +288,13 @@ This models an agent that becomes more "present" as it engages with its environm
 
 The exponential moving average with α=0.1 gives an effective window of ~10 predictions:
 
-```
+```text
 acc_n = (1-α) · acc_{n-1} + α · (1 - error_n)
 ```
 
 This is equivalent to a weighted sum with exponentially decaying weights:
 
-```
+```text
 acc_n = α · Σ_{i=0}^{n-1} (1-α)^i · (1 - error_{n-i})
 ```
 
